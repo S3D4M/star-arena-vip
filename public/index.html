@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#080912">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ساحة النجوم">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="/icon-180.png">
+<link rel="icon" type="image/png" href="/icon-180.png">
+<link rel="stylesheet" href="/arena.css">
+<link rel="stylesheet" href="/cinematic.css">
+<title>ساحة النجوم VIP</title>
+<meta property="og:title" content="ساحة النجوم VIP">
+<meta property="og:image" content="/og.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+</head>
+<body>
+<main id="app">
+<canvas id="fxCanvas" aria-hidden="true"></canvas>
+<div id="fxLayer" class="fx-layer" aria-hidden="true"></div>
+<div id="freezeVeil" class="freeze-veil" aria-hidden="true"></div>
+<div id="spotlightVeil" class="spotlight-veil" aria-hidden="true"></div>
+<div id="flashVeil" class="flash-veil" aria-hidden="true"></div>
+<div id="showBanner" class="show-banner" role="status" aria-live="polite"></div>
+<div id="finaleBanner" class="finale-banner" aria-hidden="true">15</div>
+<div id="winnerOverlay" class="winner-overlay" role="dialog" aria-modal="true" aria-labelledby="winnerName" hidden>
+  <div class="winner-card">
+    <div class="winner-kicker">بطل الجولة</div>
+    <div id="winnerName" class="winner-name">—</div>
+    <div id="winnerPoints" class="winner-points">0 نقطة</div>
+    <div id="winnerHall" class="winner-hall"></div>
+  </div>
+</div>
+<header class="topbar">
+  <div class="brand"><div class="mark" aria-hidden="true">♛</div><div class="brand-copy"><div class="brand-name">ساحة النجوم VIP</div><div class="brand-sub" id="brandSub">سباق الصدارة · بث مباشر</div></div></div>
+  <div class="top-metrics">
+    <span id="liveState" class="live-state" data-live="false" role="status" aria-live="polite">غير متصل</span>
+    <span id="viewerCount" class="viewer-count" aria-label="عدد المشاهدين">مشاهدون —</span>
+    <button id="setupFab" type="button" aria-label="اتصال البث" title="اتصال البث">⚙</button>
+    <button id="fsBtn" type="button" aria-label="ملء الشاشة" title="ملء الشاشة">⛶</button>
+  </div>
+</header>
+<section class="participation-hero" role="note" aria-label="طريقة المشاركة">
+  <div class="participation-hero-head"><span class="participation-hero-icon" aria-hidden="true">✦</span><strong>شلون تظهر بالصدارة؟</strong><span class="participation-hero-zero">تبدأ من ٠ نقطة</span></div>
+  <div class="participation-hero-steps"><span>إعجاب</span><span class="participation-arrow" aria-hidden="true">←</span><span>تعليق</span><span class="participation-arrow" aria-hidden="true">←</span><span>مشاركة</span><span class="participation-arrow" aria-hidden="true">←</span><span>هدية</span></div>
+  <div class="participation-hero-note">أول تفاعل يدخّلك الساحة بصورتك وحسابك · نقاط الصدارة فقط</div>
+</section>
+<section id="leaderHero" class="leader-hero" aria-live="polite" aria-label="متصدر النقاط"><span class="leader-crown" aria-hidden="true">👑</span><div class="leader-avatar">★</div><div class="leader-copy"><div class="leader-label">المتصدر الآن</div><div class="leader-name">بانتظار أول متصدر</div><div class="leader-handle">—</div></div><div class="leader-points"><strong>0</strong><span>نقطة</span></div></section>
+<section class="like-goal" aria-label="هدف الإعجابات المجتمعي">
+  <div class="like-goal-head"><span id="likeGoalLabel">هدف الإعجابات</span><strong id="likeGoalText">٠ / ١٠٠٠</strong></div>
+  <div class="like-goal-track" role="progressbar" aria-valuemin="0" aria-valuemax="1000" aria-valuenow="0" id="likeGoalBar"><div id="likeGoalFill" class="like-goal-fill"></div></div>
+</section>
+<section id="cheer" class="cheer" aria-live="polite"><span class="cheer-fire" aria-hidden="true">🔥</span><span id="cheerText">أهلاً بالنجوم — الساحة جاهزة</span><span class="cheer-fire" aria-hidden="true">🔥</span></section>
+<section class="ticker" aria-label="آخر حدث"><span class="ticker-tag">آخر حدث</span><span class="ticker-sep"></span><div id="tickerAvatar" class="ticker-avatar">✦</div><div class="ticker-copy"><div id="tickerMain" class="ticker-main">بانتظار تفاعل النجوم</div><div id="tickerSub" class="ticker-sub">ستظهر أحدث المشاركات هنا</div></div><span class="spark">✧</span></section>
+<section class="stage" aria-label="مسرح منافسة الصدارة"><div class="stage-head"><span class="stage-title">منافسة الصدارة</span><span class="stage-tag" id="roundTag">الجولة ١</span></div><div class="stage-center"><div class="stage-emblem" aria-hidden="true">♛</div><div id="stageMessage" class="stage-message">النقاط تحدد الترتيب</div><div id="stageHint" class="stage-hint">إعجاب وتعليق ومشاركة تظهر هنا</div><div class="stage-live"><span class="dot"></span><span id="participants">المشاركون</span><strong id="waitingCount">0 بانتظار الدور</strong></div></div></section>
+<section class="ranking" aria-label="ترتيب الجمهور"><span class="rank-title">صدارة البث · أفضل ٣</span><div id="rankList" class="rank-list"><span class="rank-item">بانتظار النقاط…</span></div></section>
+<div class="slots-heading"><span class="slots-title">الحسابات المشاركة</span><span class="slots-caption"><span id="slotCount">0</span> / 8 مشاركين</span></div>
+<section id="slots" class="slots" aria-label="المقاعد الثمانية"></section>
+<section class="lower" aria-label="تفاعلات البث">
+  <div class="event-panel"><header class="event-head"><span class="event-title">آخر التفاعلات</span><div class="event-meta"><span id="eventCount" class="pill">0 حدث</span></div></header><div id="feed" class="feed" aria-live="polite"><div class="feed-empty"><div><strong>الساحة هادئة الآن</strong>الانضمام والتعليقات والهدايا ستظهر هنا</div></div></div></div>
+  <aside class="controls">
+    <div id="soundCard" class="control-card">
+      <button id="soundBtn" class="sound-btn" type="button" aria-pressed="false" aria-label="تشغيل المؤثرات الصوتية">إيقاف</button>
+      <span id="soundLabel" class="sound-label">الصوت مغلق</span>
+    </div>
+    <div class="control-card"><span id="duration" class="duration">02:30</span><span class="duration-label">وقت الجولة</span></div>
+  </aside>
+</section>
+<div class="policy-note" style="flex:0 0 auto;text-align:center;font-size:7px;line-height:1.5;color:#8b8fa3;padding:4px 6px 0">ساحة تحدي جماهيرية غير رسمية — ليست تابعة لتيك توك · تُعرض التفاعلات العامة الظاهرة بالبث فقط · النقاط للترتيب داخل اللعبة فقط</div>
+<section id="setupPanel" class="setup-panel" aria-label="إعداد اتصال تيك توك">
+  <div class="setup-card">
+    <h2>ربط بث تيك توك</h2>
+    <p>افتح اللعبة من سفاري على الآيفون، اكتب اسم حسابك بدون @، ثم ابدأ البث. الأحداث تصل عبر اتصال آمن من نفس الرابط، بدون localhost.</p>
+    <label for="usernameInput">اسم حساب تيك توك</label>
+    <input id="usernameInput" name="username" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="مثال: prnk911" enterkeyhint="go">
+    <div class="setup-actions">
+      <button id="connectBtn" class="primary" type="button">اتصال</button>
+      <button id="disconnectBtn" class="ghost" type="button">قطع</button>
+      <button id="closeSetupBtn" class="ghost" type="button">إخفاء</button>
+    </div>
+    <label for="roundDuration">مدة الجولة</label>
+    <div class="round-setup">
+      <select id="roundDuration" aria-label="مدة الجولة">
+        <option value="120">دقيقتان</option>
+        <option value="150" selected>دقيقتان ونصف</option>
+        <option value="180">٣ دقائق</option>
+      </select>
+      <button id="newRoundBtn" type="button">جولة جديدة</button>
+    </div>
+    <div id="setupStatus" class="setup-status">غير متصل</div>
+    <p>لاختبار كل أنواع الأحداث قبل البث:</p>
+    <div class="test-grid" id="testGrid"></div>
+    <ol>
+      <li>ابدأ بث تيك توك من التطبيق.</li>
+      <li>ارجع إلى سفاري واضغط اتصال.</li>
+      <li>اضغط زر الصوت مرة واحدة لتشغيل المؤثرات على الآيفون.</li>
+      <li>من مركز التحكم ابدأ تسجيل الشاشة أو بث الشاشة إن كنت تعرض اللعبة.</li>
+      <li>لإخفاء شريط سفاري: مشاركة ← إضافة إلى الشاشة الرئيسية.</li>
+    </ol>
+  </div>
+</section>
+</main>
+<script src="/audio-engine.js"></script>
+<script src="/game.js"></script>
+</body>
+</html>
