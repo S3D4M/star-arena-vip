@@ -12,7 +12,8 @@ export async function GET(_request, context) {
   return new Response(pic.buf, {
     headers: {
       'Content-Type': pic.type,
-      'Cache-Control': 'public, max-age=600'
+      'Cache-Control': 'public, max-age=3600',
+      'X-Content-Type-Options': 'nosniff'
     }
   });
 }

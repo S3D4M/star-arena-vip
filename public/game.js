@@ -60,28 +60,89 @@
     const remote = [];
     if (user && typeof user.pic === 'string' && /^https:\/\//i.test(user.pic)) remote.push(user.pic);
     if (user && Array.isArray(user.pics)) user.pics.forEach((pic) => { if (/^https:\/\//i.test(pic) && !remote.includes(pic)) remote.push(pic); });
-    if (user && user.id != null && remote.length) push('/api/pic/' + encodeURIComponent(String(user.id)));
+    const canProxy = user && user.id != null && !(user.simulated && !remote.length);
+    if (canProxy) {
+      const ver = Number(user.picVer) || 0;
+      const base = '/api/pic/' + encodeURIComponent(String(user.id));
+      push(base + (ver ? '?v=' + ver : ''));
+    }
     remote.forEach(push);
     return out;
   }
 
+  function proxyRetryUrl(user) {
+    if (!user || user.id == null) return '';
+    const ver = Number(user.picVer) || 0;
+    return '/api/pic/' + encodeURIComponent(String(user.id)) + '?retry=1' + (ver ? '&v=' + ver : '');
+  }
+
   function makeAvatar(host, user) {
-    host.textContent = '';
     const urls = pictureUrls(user);
     const letter = Array.from(clean(user?.name || user?.username || '؟', 40).trim())[0] || '؟';
-    if (!urls.length) { host.textContent = letter; return; }
+    const picKey = urls.join('|');
+    const existing = host.querySelector('img');
+    if (existing && existing.dataset.picKey === picKey && (existing.dataset.picState === 'ok' || existing.dataset.picState === 'loading')) return;
+    if (host.dataset.picKey === picKey && host.dataset.picState === 'ok' && existing) return;
+    if (host.dataset.picKey !== picKey) host.dataset.picRetries = '0';
+    host.dataset.picKey = picKey;
+    host.dataset.picState = urls.length ? 'loading' : 'letter';
+    host.textContent = letter;
+    if (!urls.length) return;
     const img = document.createElement('img');
     img.alt = '';
-    img.loading = 'lazy';
+    img.loading = 'eager';
     img.referrerPolicy = 'no-referrer';
+    img.decoding = 'async';
+    img.dataset.picKey = picKey;
+    img.dataset.picState = 'loading';
     let step = 0;
-    img.onerror = () => {
+    let retriedProxy = false;
+    let retryTimer = 0;
+    let chainRetries = Number(host.dataset.picRetries || 0);
+    const showLetter = () => {
+      if (host.contains(img)) img.remove();
+      if (!host.querySelector('img')) host.textContent = letter;
+      host.dataset.picState = 'letter';
+    };
+    const tryNext = () => {
       step += 1;
-      if (step < urls.length) img.src = urls[step];
-      else { img.remove(); host.textContent = letter; }
+      if (step < urls.length) {
+        img.src = urls[step];
+        return;
+      }
+      img.dataset.picState = 'retry';
+      showLetter();
+      clearTimeout(retryTimer);
+      if (chainRetries >= 2) return;
+      host.dataset.picRetries = String(chainRetries + 1);
+      retryTimer = setTimeout(() => {
+        if (!host.isConnected) return;
+        host.dataset.picKey = '';
+        makeAvatar(host, user);
+      }, 1400 + chainRetries * 1600);
+    };
+    img.onload = () => {
+      if (!host.isConnected || host.dataset.picKey !== picKey) return;
+      img.dataset.picState = 'ok';
+      host.dataset.picState = 'ok';
+      host.dataset.picRetries = '0';
+      clearTimeout(retryTimer);
+      host.textContent = '';
+      host.appendChild(img);
+    };
+    img.onerror = () => {
+      const current = img.getAttribute('src') || '';
+      if (!retriedProxy && current.indexOf('/api/pic/') === 0) {
+        retriedProxy = true;
+        setTimeout(() => {
+          if (host.dataset.picKey !== picKey) return;
+          img.src = proxyRetryUrl(user) || urls[0];
+        }, 380);
+        return;
+      }
+      tryNext();
     };
     img.src = urls[0];
-    host.appendChild(img);
   }
 
   function ranked() {
@@ -472,6 +533,7 @@
     while (feed.children.length > 36) feed.lastElementChild.remove();
     $('tickerMain').textContent = (event.simulated ? 'اختبار · ' : '') + clean(event.name || event.username || 'الساحة', 40) + ' · ' + detailFor(event);
     $('tickerSub').textContent = event.username ? '@' + clean(event.username, 40) : 'أحدث تفاعل في الساحة';
+    if ($('tickerAvatar')) makeAvatar($('tickerAvatar'), event);
     const cheer = {
       join: 'وصل نجم جديد للساحة',
       chat: 'تعليق جديد في الساحة',
@@ -557,6 +619,8 @@
       name: event.name || event.username || 'مشاهد',
       pic: '',
       pics: [],
+      picVer: 0,
+      simulated: event.simulated === true,
       points: 0,
       status: 'new',
       createdAt: Date.now()
@@ -565,6 +629,9 @@
     if (event.name) prev.name = event.name;
     if (event.pic) prev.pic = event.pic;
     if (Array.isArray(event.pics) && event.pics.length) prev.pics = event.pics;
+    if (event.picVer != null) prev.picVer = Number(event.picVer) || prev.picVer || 0;
+    if (event.simulated === true) prev.simulated = true;
+    else if (event.simulated === false) prev.simulated = false;
     const old = Number(prev.points) || 0;
     if (event.totalPoints != null && Number.isFinite(Number(event.totalPoints))) prev.points = Number(event.totalPoints);
     if (prev.points > old) scoreDeltas.set(id, (scoreDeltas.get(id) || 0) + (prev.points - old));
@@ -623,6 +690,7 @@
     if (event.t === 'status') { applyStatus(event); return; }
     if (event.t === 'viewers' || event.t === 'roomUser') { setViewers(event.n ?? event.totalUser ?? event.total); return; }
     if (event.t === 'lead') {
+      admit(event);
       addFeed(event);
       cue('lead');
       showBanner('الصدارة انتقلت إلى ' + clean(event.name || event.username || 'نجم', 24), 'lead');
