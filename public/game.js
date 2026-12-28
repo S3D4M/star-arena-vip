@@ -32,7 +32,9 @@
   let lastTickSecond = null;
   let bannerTimer = null;
   let localMediumFlip = 0;
-  const DEFAULT_USERNAME = 'prank911';
+  const DEFAULT_USERNAME = 'prnk911';
+  const LEGACY_USERNAME = 'prank911';
+  const USERNAME_STORAGE_KEY = 'star-arena-username';
   const AUTO_RETRY_MS = 12000;
   let autoConnectPaused = false;
   let liveConnected = false;
@@ -716,9 +718,33 @@
     return /^[A-Za-z0-9._]{2,64}$/.test(clientCleanUsername(value));
   }
 
+  function migrateClientUsername(value) {
+    const cleaned = clientCleanUsername(value);
+    if (cleaned.toLowerCase() === LEGACY_USERNAME) return DEFAULT_USERNAME;
+    return cleaned;
+  }
+
+  function readSavedUsername() {
+    try {
+      const raw = localStorage.getItem(USERNAME_STORAGE_KEY) || '';
+      const migrated = migrateClientUsername(raw);
+      if (migrated && migrated !== clientCleanUsername(raw)) {
+        localStorage.setItem(USERNAME_STORAGE_KEY, migrated);
+      }
+      return migrated;
+    } catch {
+      return '';
+    }
+  }
+
+  function persistUsername(username) {
+    try { localStorage.setItem(USERNAME_STORAGE_KEY, username); } catch {}
+  }
+
   function resolvePageUsername() {
-    const query = clientCleanUsername(new URLSearchParams(window.location.search).get('user') || '');
+    const query = migrateClientUsername(new URLSearchParams(window.location.search).get('user') || '');
     if (clientValidUsername(query)) return query;
+    readSavedUsername();
     return DEFAULT_USERNAME;
   }
 
@@ -741,10 +767,10 @@
     const fromAuto = !!(options && options.fromAuto);
     if (!fromAuto) autoConnectPaused = false;
     if (autoConnectPaused) return;
-    const typed = clientCleanUsername($('usernameInput').value);
+    const typed = migrateClientUsername($('usernameInput').value);
     const username = clientValidUsername(typed) ? typed : resolvePageUsername();
     $('usernameInput').value = username;
-    localStorage.setItem('star-arena-username', username);
+    persistUsername(username);
     if (!fromAuto) $('setupStatus').textContent = 'جارٍ الاتصال…';
     else if (!$('setupStatus').textContent || $('setupStatus').textContent === 'غير متصل') {
       $('setupStatus').textContent = 'جارٍ الاتصال ببث @' + username + '…';
@@ -928,7 +954,14 @@
 
   const pageUsername = resolvePageUsername();
   $('usernameInput').value = pageUsername;
-  localStorage.setItem('star-arena-username', pageUsername);
+  persistUsername(pageUsername);
+  window.addEventListener('pageshow', () => {
+    const migrated = migrateClientUsername($('usernameInput').value);
+    if (clientValidUsername(migrated)) {
+      $('usernameInput').value = migrated;
+      persistUsername(migrated);
+    }
+  });
 
   $('fsBtn').addEventListener('click', async () => {
     const root = document.documentElement;
