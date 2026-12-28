@@ -32,6 +32,11 @@
   let lastTickSecond = null;
   let bannerTimer = null;
   let localMediumFlip = 0;
+  const DEFAULT_USERNAME = 'prank911';
+  const AUTO_RETRY_MS = 12000;
+  let autoConnectPaused = false;
+  let liveConnected = false;
+  let autoRetryTimer = null;
   let canvas = null;
   let ctx = null;
   const particles = [];
@@ -565,8 +570,12 @@
 
   function applyStatus(status) {
     const live = status.live === true;
+    liveConnected = live;
     $('liveState').dataset.live = live ? 'true' : 'false';
-    $('liveState').textContent = live ? 'متصل' : 'غير متصل';
+    if (live) $('liveState').textContent = 'متصل';
+    else if (autoConnectPaused || status.paused) $('liveState').textContent = 'غير متصل';
+    else if (/بانتظار|إعادة المحاولة|جارٍ الاتصال|انتظار|تعذّر الاتصال/.test(status.message || '')) $('liveState').textContent = 'انتظار البث';
+    else $('liveState').textContent = 'غير متصل';
     $('setupStatus').textContent = status.message || (live ? 'متصل' : 'غير متصل');
     if (status.username) $('brandSub').textContent = 'سباق الصدارة · @' + status.username;
   }
@@ -688,14 +697,58 @@
       const response = await fetch('/api/status', { cache: 'no-store' });
       const data = await response.json();
       if (data.snapshot) applySnapshot(data.snapshot);
-      if (data.username) $('usernameInput').value = data.username;
+      if (data.live) liveConnected = true;
+      if (data.username && !$('usernameInput').value) $('usernameInput').value = data.username;
     } catch {}
   }
 
-  async function connectLive() {
-    const username = $('usernameInput').value.trim();
+  function clientCleanUsername(value) {
+    return String(value || '')
+      .trim()
+      .replace(/^@+/, '')
+      .replace(/^https?:\/\/(www\.)?tiktok\.com\/@/i, '')
+      .replace(/\/live.*$/i, '')
+      .replace(/[/?#].*$/, '')
+      .slice(0, 64);
+  }
+
+  function clientValidUsername(value) {
+    return /^[A-Za-z0-9._]{2,64}$/.test(clientCleanUsername(value));
+  }
+
+  function resolvePageUsername() {
+    const query = clientCleanUsername(new URLSearchParams(window.location.search).get('user') || '');
+    if (clientValidUsername(query)) return query;
+    return DEFAULT_USERNAME;
+  }
+
+  function stopAutoRetry() {
+    if (autoRetryTimer) {
+      clearInterval(autoRetryTimer);
+      autoRetryTimer = null;
+    }
+  }
+
+  function startAutoRetry() {
+    if (autoRetryTimer || autoConnectPaused) return;
+    autoRetryTimer = setInterval(() => {
+      if (autoConnectPaused || liveConnected) return;
+      connectLive({ fromAuto: true });
+    }, AUTO_RETRY_MS);
+  }
+
+  async function connectLive(options) {
+    const fromAuto = !!(options && options.fromAuto);
+    if (!fromAuto) autoConnectPaused = false;
+    if (autoConnectPaused) return;
+    const typed = clientCleanUsername($('usernameInput').value);
+    const username = clientValidUsername(typed) ? typed : resolvePageUsername();
+    $('usernameInput').value = username;
     localStorage.setItem('star-arena-username', username);
-    $('setupStatus').textContent = 'جارٍ الاتصال…';
+    if (!fromAuto) $('setupStatus').textContent = 'جارٍ الاتصال…';
+    else if (!$('setupStatus').textContent || $('setupStatus').textContent === 'غير متصل') {
+      $('setupStatus').textContent = 'جارٍ الاتصال ببث @' + username + '…';
+    }
     try {
       const response = await fetch('/api/connect', {
         method: 'POST',
@@ -703,18 +756,29 @@
         body: JSON.stringify({ username })
       });
       const data = await response.json();
+      liveConnected = data.live === true;
       $('setupStatus').textContent = data.message || data.error || 'تم إرسال طلب الاتصال';
       if (data.username) $('brandSub').textContent = 'سباق الصدارة · @' + data.username;
+      if (liveConnected) $('liveState').textContent = 'متصل';
+      else if (!autoConnectPaused) $('liveState').textContent = 'انتظار البث';
+      if (!autoConnectPaused) startAutoRetry();
     } catch {
-      $('setupStatus').textContent = 'تعذّر طلب الاتصال';
+      $('setupStatus').textContent = 'تعذّر طلب الاتصال — إعادة المحاولة تلقائياً';
+      $('liveState').textContent = 'انتظار البث';
+      if (!autoConnectPaused) startAutoRetry();
     }
   }
 
   async function disconnectLive() {
+    autoConnectPaused = true;
+    liveConnected = false;
+    stopAutoRetry();
     try {
       const response = await fetch('/api/disconnect', { method: 'POST' });
       const data = await response.json();
       $('setupStatus').textContent = data.message || 'تم القطع';
+      $('liveState').dataset.live = 'false';
+      $('liveState').textContent = 'غير متصل';
     } catch {
       $('setupStatus').textContent = 'تعذّر قطع الاتصال';
     }
@@ -862,8 +926,9 @@
   $('roundDuration').addEventListener('change', () => configureRound('configure'));
   $('newRoundBtn').addEventListener('click', () => configureRound('reset'));
 
-  const saved = localStorage.getItem('star-arena-username') || '';
-  if (saved) $('usernameInput').value = saved;
+  const pageUsername = resolvePageUsername();
+  $('usernameInput').value = pageUsername;
+  localStorage.setItem('star-arena-username', pageUsername);
 
   $('fsBtn').addEventListener('click', async () => {
     const root = document.documentElement;
@@ -885,5 +950,5 @@
   updateSound();
   connectStream();
   refreshStatus();
-  if (!saved) $('setupPanel').classList.add('open');
+  connectLive({ fromAuto: true });
 })();
