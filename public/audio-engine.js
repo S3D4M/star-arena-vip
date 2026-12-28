@@ -75,6 +75,7 @@
     emote: () => { tone(988, 0, 0.06, 'triangle', 0.04); tone(1318, 0.04, 0.08, 'sine', 0.03); },
     question: () => { tone(740, 0, 0.08, 'sine', 0.04); tone(988, 0.06, 0.1, 'triangle', 0.035); },
     join: () => { tone(523, 0, 0.1, 'sine', 0.06); tone(784, 0.07, 0.14, 'sine', 0.05); },
+    welcome: () => { tone(659, 0, 0.12, 'sine', 0.05); tone(784, 0.08, 0.14, 'sine', 0.045); tone(988, 0.16, 0.2, 'triangle', 0.04); },
     follow: () => { tone(659, 0, 0.1, 'triangle', 0.06); tone(880, 0.08, 0.12, 'triangle', 0.055); tone(1174, 0.16, 0.16, 'sine', 0.045); },
     share: () => { tone(587, 0, 0.09, 'sine', 0.055); tone(784, 0.07, 0.1, 'sine', 0.05); tone(988, 0.14, 0.14, 'triangle', 0.045); },
     subscribe: () => { tone(440, 0, 0.1, 'sine', 0.06); tone(659, 0.08, 0.12, 'sine', 0.055); tone(880, 0.16, 0.16, 'triangle', 0.05); },
@@ -95,14 +96,7 @@
     envelope: () => cues.giftMedium(),
     lead: () => { tone(523, 0, 0.1, 'square', 0.035); tone(784, 0.08, 0.12, 'triangle', 0.06); tone(1046, 0.18, 0.22, 'sine', 0.07); },
     fever: () => { tone(220, 0, 0.16, 'sawtooth', 0.04, 440); tone(440, 0.1, 0.16, 'triangle', 0.06); tone(880, 0.2, 0.2, 'sine', 0.06); tone(1174, 0.32, 0.22, 'sine', 0.05); },
-    finale: () => { tone(740, 0, 0.08, 'square', 0.04); tone(740, 0.12, 0.08, 'square', 0.045); },
-    tick: () => tone(920, 0, 0.05, 'square', 0.035),
-    tickHot: () => { tone(1100, 0, 0.06, 'square', 0.05); tone(1460, 0.04, 0.07, 'triangle', 0.04); },
-    winner: () => {
-      [523, 659, 784, 1046, 1318].forEach((freq, i) => tone(freq, i * 0.09, 0.22, 'triangle', 0.07));
-      tone(1568, 0.48, 0.4, 'sine', 0.05);
-    },
-    round: () => { tone(392, 0, 0.12, 'sine', 0.05); tone(523, 0.1, 0.16, 'sine', 0.05); }
+    reset: () => { tone(392, 0, 0.12, 'sine', 0.05); tone(523, 0.1, 0.16, 'sine', 0.05); }
   };
 
   window.ArenaAudio = {

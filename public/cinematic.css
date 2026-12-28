@@ -1,21 +1,22 @@
 /* Cinematic overlays, particles, and event spectacles */
 #fxCanvas{position:absolute;inset:0;width:100%;height:100%;z-index:55;pointer-events:none}
 .fx-layer{z-index:56}
-.show-banner,.finale-banner,.winner-overlay,.freeze-veil,.flash-veil,.spotlight-veil{position:absolute;pointer-events:none}
+.show-banner,.welcome-toast,.freeze-veil,.flash-veil,.spotlight-veil{position:absolute;pointer-events:none}
 .show-banner{left:12px;right:12px;top:92px;z-index:70;display:none;align-items:center;justify-content:center;min-height:34px;padding:6px 10px;border-radius:12px;border:1px solid #f6ce7288;background:linear-gradient(90deg,#2a1d08ee,#171523ee,#2a1d08ee);color:#ffe7a2;font-size:12px;font-weight:950;text-align:center;box-shadow:0 8px 24px #0008}
 .show-banner.on{display:flex;animation:bannerPop .45s cubic-bezier(.2,.8,.2,1)}
 .show-banner.lead{border-color:#ffd76e;background:linear-gradient(90deg,#5a3a08f2,#1a1408f2)}
 .show-banner.fever{border-color:#ff7a4a;color:#ffd0b8;background:linear-gradient(90deg,#5a1808f2,#2a1008f2)}
 .show-banner.vip{border-color:#ffe7a0;color:#fff4c8}
-.finale-banner{left:50%;top:46%;z-index:72;display:none;transform:translate(-50%,-50%);min-width:120px;padding:10px 16px;border-radius:16px;border:1px solid #ff8a6a;background:#2a0d0dee;color:#ffd2c4;font-size:28px;font-weight:950;text-align:center;box-shadow:0 0 30px #ff5a3a66}
-.finale-banner.on{display:block;animation:finalePulse .9s ease-in-out infinite}
-.winner-overlay{inset:0;z-index:80;display:none;align-items:center;justify-content:center;padding:18px;background:#05060ccc}
-.winner-overlay.on{display:flex;animation:winnerIn .5s ease-out}
-.winner-card{width:min(86%,320px);padding:16px 14px;border:1px solid #f6ce72aa;border-radius:18px;background:linear-gradient(180deg,#2a2110,#12131c);text-align:center;box-shadow:0 0 40px #f6ce7244}
-.winner-card .winner-kicker{color:#ffe7a2;font-size:11px;font-weight:900}
-.winner-card .winner-name{margin-top:6px;color:#fff8e8;font-size:20px;font-weight:950}
-.winner-card .winner-points{margin-top:4px;color:#f6ce72;font-size:13px;font-weight:800}
-.winner-card .winner-hall{margin-top:10px;color:#c9c4d8;font-size:10px;line-height:1.6}
+.welcome-toast{inset:0;z-index:95;display:none;align-items:center;justify-content:center;padding:18px;background:transparent;pointer-events:none}
+.welcome-toast.on{display:flex}
+.welcome-toast.in .welcome-card{animation:welcomeIn .38s cubic-bezier(.2,.8,.2,1) both}
+.welcome-toast.out .welcome-card{animation:welcomeOut .42s ease-in both}
+.welcome-card{display:flex;align-items:center;gap:12px;width:min(86%,312px);padding:14px 16px;border-radius:22px;border:1px solid #ffffff38;background:#12142261;backdrop-filter:blur(16px) saturate(1.25);-webkit-backdrop-filter:blur(16px) saturate(1.25);box-shadow:0 14px 40px #00000047,inset 0 1px 0 #ffffff24;text-align:right}
+.welcome-avatar{width:52px;height:52px;flex:0 0 52px;border-radius:50%;display:grid;place-items:center;overflow:hidden;position:relative;border:1px solid #ffe7a266;background:linear-gradient(145deg,#3a3454aa,#181a29aa);color:#ffe7a2;font-size:20px;font-weight:900}
+.welcome-avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.welcome-copy{min-width:0;flex:1}
+.welcome-title{color:#fff8ea;font-size:15px;font-weight:950;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.welcome-sub{margin-top:4px;color:#e4dcc8;font-size:10px;font-weight:700;line-height:1.45}
 .freeze-veil{inset:0;z-index:60;display:none;background:linear-gradient(180deg,#9ad8ff22,#d8f4ff10 40%,#9ad8ff18);box-shadow:inset 0 0 80px #b9ecff55}
 .freeze-veil.on{display:block;animation:freezeIn .4s ease-out}
 .flash-veil{inset:0;z-index:74;display:none;background:#fff8d8}
@@ -28,7 +29,8 @@
 .like-goal-fill{height:100%;width:0;border-radius:inherit;background:linear-gradient(90deg,#f17ab5,#ffd76e);transition:width .35s ease}
 #app.fever-on .like-goal{border-color:#ff7a4a88;box-shadow:0 0 14px #ff7a4a33}
 #app.fever-on .like-goal-fill{background:linear-gradient(90deg,#ff7a4a,#ffd76e)}
-#app.finale-on .duration{color:#ffb4a4;animation:finalePulse .8s ease-in-out infinite}
+.open-time{font-size:13px;color:#b8ffe6;font-weight:950;letter-spacing:.2px}
+.open-card{border-color:#60e6bd33;background:#60e6bd0d}
 .slot.chat-pulse{animation:chatPulse .7s ease-out}
 .slot.follow-burst,.slot.share-burst{animation:badgeBurst .8s cubic-bezier(.2,.8,.2,1)}
 .slot.gift-small{animation:giftSmall .7s ease-out}
@@ -42,16 +44,15 @@
 .sound-btn:focus-visible{outline:2px solid #ffe7a2;outline-offset:2px}
 .sound-enabled .sound-btn{color:#b8ffe6}
 .round-setup{display:flex;gap:8px;margin-top:8px}
-.round-setup select,.round-setup button{flex:1;border:1px solid #ffffff22;border-radius:10px;background:#0d0e17;color:#fff;padding:10px;font-size:13px;font-weight:800}
-.round-setup button{border:0;background:linear-gradient(135deg,#ffe7a0,#d99e47);color:#17101d;cursor:pointer}
+.round-setup button{flex:1;border:0;border-radius:10px;background:linear-gradient(135deg,#ffe7a0,#d99e47);color:#17101d;padding:10px;font-size:13px;font-weight:800;cursor:pointer}
 .fx-heart,.fx-spark,.fx-badge,.fx-speech{position:absolute;pointer-events:none;z-index:57;font-weight:900;text-shadow:0 0 10px currentColor}
 .fx-heart{color:#ff8fbe;animation:floatHeart 1.1s ease-out forwards}
 .fx-spark{color:#ffe7a2;animation:floatSpark .9s ease-out forwards}
 .fx-badge{color:#9dffe0;font-size:16px;animation:badgeFly .9s ease-out forwards}
 .fx-speech{color:#d7e4ff;font-size:14px;animation:speechPop .8s ease-out forwards}
 @keyframes bannerPop{from{opacity:0;transform:translateY(-8px) scale(.96)}to{opacity:1;transform:none}}
-@keyframes finalePulse{50%{transform:translate(-50%,-50%) scale(1.08);filter:brightness(1.3)}}
-@keyframes winnerIn{from{opacity:0}to{opacity:1}}
+@keyframes welcomeIn{from{opacity:0;transform:translateY(10px) scale(.94)}to{opacity:1;transform:none}}
+@keyframes welcomeOut{from{opacity:1;transform:none}to{opacity:0;transform:translateY(-8px) scale(.96)}}
 @keyframes freezeIn{from{opacity:0}to{opacity:1}}
 @keyframes screenFlash{0%{opacity:.85}100%{opacity:0}}
 @keyframes spotPulse{50%{opacity:1;filter:brightness(1.4)}100%{opacity:.4}}
@@ -66,6 +67,6 @@
 @keyframes floatSpark{0%{opacity:0;transform:translate(-50%,0) scale(.4)}25%{opacity:1}100%{opacity:0;transform:translate(calc(-50% + var(--dx,0px)),-34px) scale(.8)}}
 @keyframes badgeFly{0%{opacity:0;transform:translate(-50%,8px) scale(.5)}30%{opacity:1;transform:translate(-50%,-8px) scale(1.15)}100%{opacity:0;transform:translate(-50%,-28px) scale(.8)}}
 @keyframes speechPop{0%{opacity:0;transform:translate(-50%,6px) scale(.7)}25%{opacity:1;transform:translate(-50%,-4px) scale(1.05)}100%{opacity:0;transform:translate(-50%,-18px) scale(.9)}}
-@media(max-height:720px){.like-goal{flex-basis:20px;min-height:20px;margin-bottom:3px}.show-banner{top:78px;font-size:11px;min-height:30px}.finale-banner{font-size:24px}}
-@media(max-height:620px){.like-goal{flex-basis:18px;min-height:18px;padding-block:2px}.like-goal-head{font-size:7px}.show-banner{top:68px}.finale-banner{font-size:20px;padding:8px 12px}}
-@media(prefers-reduced-motion:reduce){.show-banner.on,.finale-banner.on,.winner-overlay.on,.freeze-veil.on,.flash-veil.on,.spotlight-veil.on,.slot.chat-pulse,.slot.follow-burst,.slot.share-burst,.slot.gift-small,.slot.gift-medium,.slot.gift-big,.slot.double-aura,.fx-heart,.fx-spark,.fx-badge,.fx-speech{animation:none}}
+@media(max-height:720px){.like-goal{flex-basis:20px;min-height:20px;margin-bottom:3px}.show-banner{top:78px;font-size:11px;min-height:30px}.welcome-card{padding:12px 14px}.welcome-avatar{width:46px;height:46px;flex-basis:46px}.welcome-title{font-size:14px}}
+@media(max-height:620px){.like-goal{flex-basis:18px;min-height:18px;padding-block:2px}.like-goal-head{font-size:7px}.show-banner{top:68px}.welcome-card{width:min(90%,280px);padding:10px 12px}.welcome-title{font-size:13px}.welcome-sub{font-size:9px}}
+@media(prefers-reduced-motion:reduce){.show-banner.on,.welcome-toast.in .welcome-card,.welcome-toast.out .welcome-card,.freeze-veil.on,.flash-veil.on,.spotlight-veil.on,.slot.chat-pulse,.slot.follow-burst,.slot.share-burst,.slot.gift-small,.slot.gift-medium,.slot.gift-big,.slot.double-aura,.fx-heart,.fx-spark,.fx-badge,.fx-speech{animation:none}}

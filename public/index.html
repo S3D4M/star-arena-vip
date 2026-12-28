@@ -30,13 +30,13 @@
 <div id="spotlightVeil" class="spotlight-veil" aria-hidden="true"></div>
 <div id="flashVeil" class="flash-veil" aria-hidden="true"></div>
 <div id="showBanner" class="show-banner" role="status" aria-live="polite"></div>
-<div id="finaleBanner" class="finale-banner" aria-hidden="true">15</div>
-<div id="winnerOverlay" class="winner-overlay" role="dialog" aria-modal="true" aria-labelledby="winnerName" hidden>
-  <div class="winner-card">
-    <div class="winner-kicker">بطل الجولة</div>
-    <div id="winnerName" class="winner-name">—</div>
-    <div id="winnerPoints" class="winner-points">0 نقطة</div>
-    <div id="winnerHall" class="winner-hall"></div>
+<div id="welcomeToast" class="welcome-toast" role="status" aria-live="polite" hidden>
+  <div class="welcome-card">
+    <div id="welcomeAvatar" class="welcome-avatar">★</div>
+    <div class="welcome-copy">
+      <div id="welcomeTitle" class="welcome-title">أهلاً بك</div>
+      <div class="welcome-sub">اكبس لايك أو علّق لتدخل الصدارة!</div>
+    </div>
   </div>
 </div>
 <header class="topbar">
@@ -60,7 +60,7 @@
 </section>
 <section id="cheer" class="cheer" aria-live="polite"><span class="cheer-fire" aria-hidden="true">🔥</span><span id="cheerText">أهلاً بالنجوم — الساحة جاهزة</span><span class="cheer-fire" aria-hidden="true">🔥</span></section>
 <section class="ticker" aria-label="آخر حدث"><span class="ticker-tag">آخر حدث</span><span class="ticker-sep"></span><div id="tickerAvatar" class="ticker-avatar">✦</div><div class="ticker-copy"><div id="tickerMain" class="ticker-main">بانتظار تفاعل النجوم</div><div id="tickerSub" class="ticker-sub">ستظهر أحدث المشاركات هنا</div></div><span class="spark">✧</span></section>
-<section class="stage" aria-label="مسرح منافسة الصدارة"><div class="stage-head"><span class="stage-title">منافسة الصدارة</span><span class="stage-tag" id="roundTag">الجولة ١</span></div><div class="stage-center"><div class="stage-emblem" aria-hidden="true">♛</div><div id="stageMessage" class="stage-message">النقاط تحدد الترتيب</div><div id="stageHint" class="stage-hint">إعجاب وتعليق ومشاركة تظهر هنا</div><div class="stage-live"><span class="dot"></span><span id="participants">المشاركون</span><strong id="waitingCount">0 بانتظار الدور</strong></div></div></section>
+<section class="stage" aria-label="مسرح منافسة الصدارة"><div class="stage-head"><span class="stage-title">منافسة الصدارة</span><span class="stage-tag" id="openTag">بث مفتوح</span></div><div class="stage-center"><div class="stage-emblem" aria-hidden="true">♛</div><div id="stageMessage" class="stage-message">النقاط تحدد الترتيب</div><div id="stageHint" class="stage-hint">إعجاب وتعليق ومشاركة تظهر هنا</div><div class="stage-live"><span class="dot"></span><span id="participants">المشاركون</span><strong id="waitingCount">0 بانتظار الدور</strong></div></div></section>
 <section class="ranking" aria-label="ترتيب الجمهور"><span class="rank-title">صدارة البث · أفضل ٣</span><div id="rankList" class="rank-list"><span class="rank-item">بانتظار النقاط…</span></div></section>
 <div class="slots-heading"><span class="slots-title">الحسابات المشاركة</span><span class="slots-caption"><span id="slotCount">0</span> / 8 مشاركين</span></div>
 <section id="slots" class="slots" aria-label="المقاعد الثمانية"></section>
@@ -71,7 +71,7 @@
       <button id="soundBtn" class="sound-btn" type="button" aria-pressed="false" aria-label="تشغيل المؤثرات الصوتية">إيقاف</button>
       <span id="soundLabel" class="sound-label">الصوت مغلق</span>
     </div>
-    <div class="control-card"><span id="duration" class="duration">02:30</span><span class="duration-label">وقت الجولة</span></div>
+    <div class="control-card open-card"><span class="open-time">مفتوح</span><span class="duration-label">وقت البث</span></div>
   </aside>
 </section>
 <div class="policy-note" style="flex:0 0 auto;text-align:center;font-size:7px;line-height:1.5;color:#8b8fa3;padding:4px 6px 0">ساحة تحدي جماهيرية غير رسمية — ليست تابعة لتيك توك · تُعرض التفاعلات العامة الظاهرة بالبث فقط · النقاط للترتيب داخل اللعبة فقط</div>
@@ -86,14 +86,8 @@
       <button id="disconnectBtn" class="ghost" type="button">قطع</button>
       <button id="closeSetupBtn" class="ghost" type="button">إخفاء</button>
     </div>
-    <label for="roundDuration">مدة الجولة</label>
     <div class="round-setup">
-      <select id="roundDuration" aria-label="مدة الجولة">
-        <option value="120">دقيقتان</option>
-        <option value="150" selected>دقيقتان ونصف</option>
-        <option value="180">٣ دقائق</option>
-      </select>
-      <button id="newRoundBtn" type="button">جولة جديدة</button>
+      <button id="resetArenaBtn" type="button">تصفير الساحة</button>
     </div>
     <div id="setupStatus" class="setup-status">بانتظار بدء بث @prnk911 على تيك توك</div>
     <p>لاختبار كل أنواع الأحداث قبل البث:</p>

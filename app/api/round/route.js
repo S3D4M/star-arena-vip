@@ -11,8 +11,7 @@ export async function POST(request) {
   let body = {};
   try { body = await request.json(); } catch { body = {}; }
   const hub = getHub();
-  if (body.durationSec != null) hub.setDuration(body.durationSec);
-  if (body.action === 'reset') hub.startRound(Date.now(), { increment: true });
+  if (body.action === 'reset') hub.resetArena(Date.now());
   return Response.json({ ok: true, show: hub.showState(), snapshot: hub.snapshot() });
 }
 
