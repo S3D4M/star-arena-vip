@@ -156,21 +156,21 @@
 /* Wide landscape slots: 4 across x 2 rows, taller cards (user request) */
 .slots{grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));max-height:none;gap:7px}
 .slot{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:16px 5px 34px;min-height:0}
-.slot .avatar{position:static;width:44px;height:44px;flex:0 0 44px;margin-top:4px;font-size:17px}
+.slot .avatar{position:relative;top:auto;right:auto;width:44px;height:44px;flex:0 0 44px;margin-top:4px;font-size:17px;overflow:hidden}
 .slot .slot-name{position:static;width:100%;margin-top:6px;text-align:center;font-size:11px;line-height:14px;padding-inline:4px}
 .slot .slot-handle{position:static;width:100%;margin-top:1px;text-align:center;font-size:8px;line-height:10px}
 .slot .slot-pts{left:8px;right:8px;bottom:7px;width:auto;min-height:22px;padding:3px 5px}
 .slot .slot-badge{top:5px;left:50%;transform:translateX(-50%);white-space:nowrap}
 .slot-index{top:5px;right:6px}
-.slot.empty-slot .avatar{position:static;width:40px;height:40px;flex-basis:40px;margin-top:6px;transform:none}
+.slot.empty-slot .avatar{position:relative;top:auto;right:auto;width:40px;height:40px;flex-basis:40px;margin-top:6px;transform:none;overflow:hidden}
 .slot.empty-slot .slot-name{position:static;width:100%;margin-top:8px;text-align:center}
 .slot.empty-slot .slot-empty{position:static;width:100%;margin-top:2px;text-align:center;font-size:8px}
 /* Give the slots a bit more height */
 .lower{flex-basis:98px;height:98px}
 .stage{flex-basis:40px;height:40px}
-@media(max-width:360px){.slots{gap:5px}.slot{padding:14px 3px 30px}.slot .avatar{width:36px;height:36px;flex-basis:36px;font-size:14px}.slot .slot-name{font-size:9px;line-height:12px;margin-top:5px}.slot .slot-handle{font-size:7px}.slot .slot-badge{font-size:6px;padding:2px 4px}.slot .slot-pts{left:6px;right:6px;bottom:6px;min-height:19px}.slot.empty-slot .avatar{width:34px;height:34px;flex-basis:34px}}
+@media(max-width:360px){.slots{gap:5px}.slot{padding:14px 3px 30px}.slot .avatar{top:auto;right:auto;width:36px;height:36px;flex-basis:36px;font-size:14px}.slot .slot-name{font-size:9px;line-height:12px;margin-top:5px}.slot .slot-handle{font-size:7px}.slot .slot-badge{font-size:6px;padding:2px 4px}.slot .slot-pts{left:6px;right:6px;bottom:6px;min-height:19px}.slot.empty-slot .avatar{top:auto;right:auto;width:34px;height:34px;flex-basis:34px}}
 @media(max-height:720px){.lower{flex-basis:86px;height:86px}.stage{flex-basis:38px;height:38px}}
-@media(max-height:620px){.slots{gap:5px}.slot{padding:13px 4px 27px}.slot .avatar{width:34px;height:34px;flex-basis:34px;font-size:13px}.slot .slot-name{font-size:9px;margin-top:4px}.slot .slot-handle{font-size:7px}.slot .slot-pts{min-height:18px;bottom:5px}.lower{flex-basis:70px;height:70px}}
+@media(max-height:620px){.slots{gap:5px}.slot{padding:13px 4px 27px}.slot .avatar{top:auto;right:auto;width:34px;height:34px;flex-basis:34px;font-size:13px}.slot .slot-name{font-size:9px;margin-top:4px}.slot .slot-handle{font-size:7px}.slot .slot-pts{min-height:18px;bottom:5px}.lower{flex-basis:70px;height:70px}}
 
 /* SFX + transition polish: score floats, FLIP reorder, leader bounce */
 .slot{transition:border-color .2s,background .2s,transform .55s cubic-bezier(.2,.8,.2,1),box-shadow .2s}
