@@ -40,7 +40,7 @@
   </div>
 </div>
 <header class="topbar">
-  <div class="brand"><div class="mark" aria-hidden="true">♛</div><div class="brand-copy"><div class="brand-name">ساحة النجوم VIP</div><div class="brand-sub" id="brandSub">سباق الصدارة · بث مباشر</div></div></div>
+  <div class="brand"><div class="mark" aria-hidden="true">♛</div><div class="brand-copy"><div class="brand-name">ساحة النجوم VIP</div><div class="brand-sub" id="brandSub">سباق الصدارة · @prank911</div></div></div>
   <div class="top-metrics">
     <span id="liveState" class="live-state" data-live="false" role="status" aria-live="polite">غير متصل</span>
     <span id="viewerCount" class="viewer-count" aria-label="عدد المشاهدين">مشاهدون —</span>
@@ -78,9 +78,9 @@
 <section id="setupPanel" class="setup-panel" aria-label="إعداد اتصال تيك توك">
   <div class="setup-card">
     <h2>ربط بث تيك توك</h2>
-    <p>افتح اللعبة من سفاري على الآيفون، اكتب اسم حسابك بدون @، ثم ابدأ البث. الأحداث تصل عبر اتصال آمن من نفس الرابط، بدون localhost.</p>
+    <p>اللعبة تتصل تلقائياً بحساب <strong>prank911</strong> عند فتح الصفحة. إذا لم يكن البث مباشراً بعد، تنتظر وتعيد المحاولة وحدها. يمكنك تغيير الحساب أو قطع الاتصال من هنا.</p>
     <label for="usernameInput">اسم حساب تيك توك</label>
-    <input id="usernameInput" name="username" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="مثال: prnk911" enterkeyhint="go">
+    <input id="usernameInput" name="username" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="prank911" value="prank911" enterkeyhint="go">
     <div class="setup-actions">
       <button id="connectBtn" class="primary" type="button">اتصال</button>
       <button id="disconnectBtn" class="ghost" type="button">قطع</button>
@@ -95,12 +95,12 @@
       </select>
       <button id="newRoundBtn" type="button">جولة جديدة</button>
     </div>
-    <div id="setupStatus" class="setup-status">غير متصل</div>
+    <div id="setupStatus" class="setup-status">بانتظار بدء بث @prank911 على تيك توك</div>
     <p>لاختبار كل أنواع الأحداث قبل البث:</p>
     <div class="test-grid" id="testGrid"></div>
     <ol>
-      <li>ابدأ بث تيك توك من التطبيق.</li>
-      <li>ارجع إلى سفاري واضغط اتصال.</li>
+      <li>افتح رابط اللعبة في سفاري — الاتصال يبدأ تلقائياً.</li>
+      <li>ابدأ بث تيك توك من الآيفون، والساحة تلحق البث وحدها.</li>
       <li>اضغط زر الصوت مرة واحدة لتشغيل المؤثرات على الآيفون.</li>
       <li>من مركز التحكم ابدأ تسجيل الشاشة أو بث الشاشة إن كنت تعرض اللعبة.</li>
       <li>لإخفاء شريط سفاري: مشاركة ← إضافة إلى الشاشة الرئيسية.</li>
