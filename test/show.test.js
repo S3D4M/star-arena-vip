@@ -85,22 +85,25 @@ test('overtake emits a lead event when first place changes', () => {
   assert.equal(String(seen[0].id), '22');
 });
 
-test('round finale, winner spotlight, and next round reset points', () => {
+test('arena stays open and keeps scores until a manual reset', () => {
   const hub = getHub();
   hub.resetBoard();
   hub.ingest({ type: 'subscribe', user: user('31', 'champ') });
   const seen = [];
   const stop = hub.subscribe((event) => seen.push(event.t));
-  const endsAt = hub.showState().endsAt;
-  hub.tick(endsAt - 14000);
-  assert.ok(seen.includes('finale'));
-  hub.finishRound(endsAt);
-  assert.ok(seen.includes('round_end'));
-  assert.equal(hub.showState().phase, 'spotlight');
-  assert.equal(hub.showState().winner.id, '31');
-  hub.tick(hub.showState().spotlightUntil + 10);
-  assert.ok(seen.includes('round_start'));
-  assert.equal(hub.showState().round, 2);
+  const later = Date.now() + 10 * 60 * 1000;
+  hub.tick(later);
+  assert.equal(hub.showState().open, true);
+  assert.equal(hub.showState().phase, 'open');
+  assert.equal(hub.showState().endsAt, undefined);
+  assert.equal(hub.showState().round, undefined);
+  assert.equal(seen.includes('finale'), false);
+  assert.equal(seen.includes('round_end'), false);
+  assert.equal(seen.includes('round_start'), false);
+  assert.equal(hub.snapshot().players.find((player) => player.id === '31').points, 8);
+  hub.resetArena();
+  assert.ok(seen.includes('arena_reset'));
   assert.equal(hub.snapshot().players.find((player) => player.id === '31').points, 0);
+  assert.equal(hub.showState().open, true);
   stop();
 });

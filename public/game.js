@@ -15,22 +15,27 @@
   let renderQueued = false;
   const seenSeq = new Set();
   let show = {
-    round: 1,
-    durationSec: 150,
-    endsAt: Date.now() + 150000,
-    phase: 'live',
-    remainingMs: 150000,
+    open: true,
+    phase: 'open',
     likeProgress: 0,
     likeGoal: 1000,
     fever: false,
     feverUntil: 0,
     frozenId: null,
-    doubleId: null,
-    winner: null,
-    hall: []
+    doubleId: null
   };
-  let lastTickSecond = null;
   let bannerTimer = null;
+  const WELCOME_QUEUE_MAX = 4;
+  const WELCOME_MS = 2500;
+  const WELCOME_GAP_MS = 180;
+  const WELCOME_REPEAT_MS = 20000;
+  const welcomeQueue = [];
+  const welcomeSeen = new Map();
+  let welcomeBusy = false;
+  let welcomeTimer = null;
+  let welcomeOutTimer = null;
+  let welcomeNextTimer = null;
+  let lastResetBannerAt = 0;
   let localMediumFlip = 0;
   const DEFAULT_USERNAME = 'prnk911';
   const LEGACY_USERNAME = 'prank911';
@@ -114,14 +119,14 @@
       ice: ['#d8f4ff', '#9ad8ff', '#ffffff'],
       vip: ['#ffe7a0', '#ff8fbe', '#9ad8ff', '#ffffff'],
       fever: ['#ff7a4a', '#ffd76e', '#ff4d6d'],
-      winner: ['#ffe7a0', '#ff8fbe', '#9ad8ff', '#b8ffe6']
+      welcome: ['#ffe7a0', '#b8ffe6', '#ffffff']
     };
     const palette = colors[kind] || colors.gift;
     for (let i = 0; i < count; i++) {
       particles.push({
         x: rect.width * (0.2 + Math.random() * 0.6),
         y: kind === 'like' ? rect.height * 0.55 : rect.height * (0.25 + Math.random() * 0.35),
-        vx: (Math.random() - 0.5) * (kind === 'vip' || kind === 'winner' ? 4.2 : 2.2),
+        vx: (Math.random() - 0.5) * (kind === 'vip' ? 4.2 : 2.2),
         vy: kind === 'like' ? -(1.4 + Math.random() * 2.2) : (Math.random() - 0.7) * 3.4,
         life: 1,
         decay: 0.012 + Math.random() * 0.016,
@@ -225,50 +230,70 @@
     $('likeGoalBar').setAttribute('aria-valuenow', String(progress));
     $('likeGoalLabel').textContent = show.fever ? 'وضع الحمى ×٢' : 'هدف الإعجابات';
     $('app').classList.toggle('fever-on', !!show.fever);
-    $('app').classList.toggle('finale-on', show.phase === 'finale');
-    $('roundTag').textContent = 'الجولة ' + (Number(show.round) || 1).toLocaleString('ar');
+    $('openTag').textContent = 'بث مفتوح';
     $('freezeVeil').classList.toggle('on', !!show.frozenId);
-    if (show.phase === 'spotlight' && show.winner) renderWinner(show.winner, show.hall);
-    else if (show.phase !== 'spotlight') hideWinner();
-    updateClock();
   }
 
-  function renderWinner(winner, hall) {
-    const overlay = $('winnerOverlay');
-    overlay.hidden = false;
-    overlay.classList.add('on');
-    $('winnerName').textContent = clean(winner.name || winner.username || 'نجم', 40);
-    $('winnerPoints').textContent = (Number(winner.points) || 0).toLocaleString('ar') + ' نقطة';
-    const names = (hall || []).slice(0, 3).map((item) => clean(item.name || item.username, 18) + ' ×' + (Number(item.wins) || 1).toLocaleString('ar'));
-    $('winnerHall').textContent = names.length ? 'قاعة المشاهير: ' + names.join(' · ') : 'الجولة التالية تبدأ بعد لحظات';
-  }
-
-  function hideWinner() {
-    const overlay = $('winnerOverlay');
-    overlay.classList.remove('on');
-    overlay.hidden = true;
-  }
-
-  function updateClock() {
-    const now = Date.now();
-    let remain = 0;
-    if (show.phase === 'spotlight') remain = Math.max(0, (Number(show.spotlightUntil) || now) - now);
-    else remain = Math.max(0, (Number(show.endsAt) || now) - now);
-    const sec = Math.ceil(remain / 1000);
-    const mm = String(Math.floor(sec / 60)).padStart(2, '0');
-    const ss = String(sec % 60).padStart(2, '0');
-    $('duration').textContent = mm + ':' + ss;
-    if ((show.phase === 'finale' || sec <= 15) && show.phase !== 'spotlight' && sec > 0 && sec <= 15) {
-      $('finaleBanner').textContent = String(sec);
-      $('finaleBanner').classList.add('on');
-      if (lastTickSecond !== sec) {
-        lastTickSecond = sec;
-        cue(sec <= 5 ? 'tickHot' : 'tick');
-      }
-    } else {
-      $('finaleBanner').classList.remove('on');
-      if (sec > 15) lastTickSecond = null;
+  function enqueueWelcome(event) {
+    if (!event) return;
+    const id = event.id != null ? String(event.id) : '';
+    const at = Date.now();
+    if (id) {
+      const prev = welcomeSeen.get(id);
+      if (prev != null && at - prev < WELCOME_REPEAT_MS) return;
+      if (welcomeQueue.some((entry) => String(entry.id) === id)) return;
     }
+    welcomeQueue.push(event);
+    while (welcomeQueue.length > WELCOME_QUEUE_MAX) welcomeQueue.shift();
+    pumpWelcome();
+  }
+
+  function hideWelcome() {
+    const toast = $('welcomeToast');
+    if (!toast) return;
+    toast.classList.remove('in');
+    toast.classList.add('out');
+    clearTimeout(welcomeOutTimer);
+    welcomeOutTimer = setTimeout(() => {
+      toast.classList.remove('on', 'out');
+      toast.hidden = true;
+    }, 420);
+  }
+
+  function showWelcome(event) {
+    const toast = $('welcomeToast');
+    if (!toast) return;
+    const name = clean(event.name || event.username || 'نجم', 28);
+    makeAvatar($('welcomeAvatar'), event);
+    $('welcomeTitle').textContent = 'أهلاً بك يا ' + name + ' ✨';
+    toast.hidden = false;
+    toast.classList.remove('out');
+    toast.classList.add('on', 'in');
+    cue('welcome');
+    spawnCanvas('welcome', 10);
+    if (event.id != null) welcomeSeen.set(String(event.id), Date.now());
+  }
+
+  function pumpWelcome() {
+    if (welcomeBusy || !welcomeQueue.length) return;
+    welcomeBusy = true;
+    const event = welcomeQueue.shift();
+    showWelcome(event);
+    clearTimeout(welcomeTimer);
+    clearTimeout(welcomeNextTimer);
+    welcomeTimer = setTimeout(() => { hideWelcome(); }, Math.max(1600, WELCOME_MS - 420));
+    welcomeNextTimer = setTimeout(() => {
+      welcomeBusy = false;
+      pumpWelcome();
+    }, WELCOME_MS + WELCOME_GAP_MS);
+  }
+
+  function announceReset() {
+    const at = Date.now();
+    if (at - lastResetBannerAt < 900) return;
+    lastResetBannerAt = at;
+    cue('reset');
+    showBanner('تم تصفير الساحة', 'vip');
   }
 
   function renderLeader(list) {
@@ -414,9 +439,7 @@
     if (event.t === 'envelope') return 'أرسل صندوق كنز · ' + (Number(event.diamonds) || 0).toLocaleString('ar') + ' ماسة';
     if (event.t === 'lead') return 'انتزع الصدارة';
     if (event.t === 'fever') return 'وضع الحمى بدأ';
-    if (event.t === 'finale') return 'آخر ١٥ ثانية';
-    if (event.t === 'round_end') return 'انتهت الجولة';
-    if (event.t === 'round_start') return 'بدأت جولة جديدة';
+    if (event.t === 'arena_reset') return 'تم تصفير الساحة';
     return event.t;
   }
 
@@ -462,8 +485,7 @@
       question: 'سؤال من الجمهور',
       lead: 'الصدارة تغيّرت',
       fever: 'وضع الحمى · النقاط مضاعفة',
-      finale: 'آخر ١٥ ثانية',
-      round_end: 'بطل الجولة'
+      arena_reset: 'الساحة صُفّرت'
     };
     if (cheer[event.t]) $('cheerText').textContent = cheer[event.t];
   }
@@ -492,8 +514,8 @@
       return;
     }
     if (event.t === 'join') {
-      cue('join');
       pulseCard(id, 'follow-burst');
+      enqueueWelcome(event);
       return;
     }
     if (event.t === 'gift' || event.t === 'envelope') {
@@ -619,30 +641,14 @@
       applyShow({ fever: true, feverUntil: event.feverUntil, likeProgress: event.likeProgress, likeGoal: event.likeGoal });
       return;
     }
-    if (event.t === 'finale') {
+    if (event.t === 'arena_reset') {
+      players.forEach((player) => {
+        player.points = 0;
+        player.status = 'new';
+      });
+      scoreDeltas.clear();
       addFeed(event);
-      cue('finale');
-      showBanner('آخر ١٥ ثانية', 'lead');
-      applyShow({ phase: 'finale' });
-      return;
-    }
-    if (event.t === 'round_end') {
-      addFeed(event);
-      cue('winner');
-      spawnCanvas('winner', 48);
-      flash('flashVeil');
-      if (event.winner) renderWinner(event.winner, event.hall);
-      else showBanner('انتهت الجولة بدون نقاط', 'lead');
-      applyShow({ phase: 'spotlight', winner: event.winner, hall: event.hall, spotlightUntil: Date.now() + 6000 });
-      return;
-    }
-    if (event.t === 'round_start' || event.t === 'round_config') {
-      if (event.t === 'round_start') {
-        players.forEach((player) => { player.points = 0; });
-        cue('round');
-        hideWinner();
-        showBanner('جولة جديدة', 'vip');
-      }
+      announceReset();
       scheduleRender();
       return;
     }
@@ -810,18 +816,25 @@
     }
   }
 
-  async function configureRound(action) {
+  async function resetArena() {
+    players.forEach((player) => { player.points = 0; player.status = 'new'; });
+    scoreDeltas.clear();
+    announceReset();
+    scheduleRender();
     try {
       const response = await fetch('/api/round', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ durationSec: Number($('roundDuration').value) || 150, action })
+        body: JSON.stringify({ action: 'reset' })
       });
       const data = await response.json();
       if (data.snapshot) applySnapshot(data.snapshot);
       else if (data.show) applyShow(data.show);
+      players.forEach((player) => { player.points = 0; player.status = 'new'; });
+      scoreDeltas.clear();
+      scheduleRender();
     } catch {
-      $('setupStatus').textContent = 'تعذّر تحديث الجولة';
+      $('setupStatus').textContent = 'تعذّر تصفير الساحة';
     }
   }
 
@@ -840,9 +853,7 @@
     envelope: { t: 'envelope', id: 'test-box', username: 'box_star', name: 'نجم الصندوق', diamonds: 15 },
     question: { t: 'question', id: 'test-q', username: 'q_star', name: 'نجم السؤال', text: 'من المتصدر؟' },
     viewers: { t: 'viewers', n: 128 },
-    fever: { t: 'fever', likeProgress: 0, likeGoal: 1250, feverUntil: Date.now() + 20000 },
-    finale: { t: 'finale', seconds: 15 },
-    winner: { t: 'round_end', winner: { id: 'test-gift-b', username: 'gift_big', name: 'هدية كبيرة', points: 150 }, hall: [{ name: 'هدية كبيرة', wins: 1 }] }
+    fever: { t: 'fever', likeProgress: 0, likeGoal: 1250, feverUntil: Date.now() + 20000 }
   };
 
   function localPoints(kind, sample) {
@@ -854,12 +865,13 @@
     if (kind === 'share') return 3;
     if (kind === 'subscribe') return 8;
     if (kind === 'envelope') return 15;
-    if (kind === 'join' || kind === 'viewers' || kind === 'fever' || kind === 'finale' || kind === 'winner') return 0;
+    if (kind === 'join' || kind === 'viewers' || kind === 'fever') return 0;
     return 1;
   }
 
   function runLocalSample(kind) {
     const sample = { ...samples[kind], simulated: true };
+    if (kind === 'join') sample.id = 'test-join-' + Date.now();
     if (kind === 'like') {
       show.likeProgress += 5;
       if (show.likeProgress >= show.likeGoal) {
@@ -888,17 +900,12 @@
     }
     if (kind === 'giftBig') sample.tier = 'big';
     if (kind === 'gift' || kind === 'giftSmall') sample.tier = 'small';
-    if (kind !== 'viewers' && kind !== 'fever' && kind !== 'finale' && kind !== 'winner' && sample.id) {
+    if (kind !== 'viewers' && kind !== 'fever' && sample.id) {
       const prev = players.get(String(sample.id));
       const add = localPoints(kind, sample);
       const mult = (show.fever ? 2 : 1) * (show.doubleId && String(show.doubleId) === String(sample.id) ? 2 : 1);
       const frozen = show.frozenId && String(show.frozenId) === String(sample.id);
       sample.totalPoints = (prev ? Number(prev.points) || 0 : 0) + (frozen ? 0 : add * Math.min(4, mult));
-    }
-    if (kind === 'finale') {
-      show.phase = 'finale';
-      show.endsAt = Date.now() + 15000;
-      applyShow(show);
     }
     processEvent(sample);
   }
@@ -908,7 +915,7 @@
     ['join', 'انضمام'], ['chat', 'تعليق'], ['like', 'إعجاب'], ['giftSmall', 'هدية صغيرة'],
     ['giftMedium', 'هدية متوسطة'], ['giftBig', 'هدية كبيرة'], ['follow', 'متابعة'], ['share', 'مشاركة'],
     ['subscribe', 'اشتراك'], ['emote', 'ملصق'], ['envelope', 'صندوق'], ['question', 'سؤال'],
-    ['viewers', 'مشاهدون'], ['fever', 'حمى'], ['finale', 'آخر ١٥'], ['winner', 'بطل الجولة'], ['all', 'الكل']
+    ['viewers', 'مشاهدون'], ['fever', 'حمى'], ['all', 'الكل']
   ].forEach(([kind, label]) => {
     const button = document.createElement('button');
     button.type = 'button';
@@ -949,8 +956,7 @@
   $('connectBtn').addEventListener('click', connectLive);
   $('disconnectBtn').addEventListener('click', disconnectLive);
   $('usernameInput').addEventListener('keydown', (event) => { if (event.key === 'Enter') connectLive(); });
-  $('roundDuration').addEventListener('change', () => configureRound('configure'));
-  $('newRoundBtn').addEventListener('click', () => configureRound('reset'));
+  $('resetArenaBtn').addEventListener('click', resetArena);
 
   const pageUsername = resolvePageUsername();
   $('usernameInput').value = pageUsername;
@@ -974,7 +980,6 @@
     }
   });
 
-  setInterval(updateClock, 250);
   window.addEventListener('resize', resizeCanvas);
   document.addEventListener('gesturestart', (event) => event.preventDefault());
   resizeCanvas();
